@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>বেলুন উড়ে বেড়ানো ব্যাকগ্রাউন্ড</title>
+    <style>
+      :root {
+        --bg1: #0f172a; /* রাতের নীল */
+        --bg2: #0ea5a4; /* হালকা সবুজ/নীল গ্রেডিয়েন্ট */
+        --balloon-shadow: rgba(0, 0, 0, 0.18);
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial;
+        -webkit-font-smoothing: antialiased;
+        background: radial-gradient(
+            circle at 10% 10%,
+            rgba(255, 255, 255, 0.04),
+            transparent 8%
+          ),
+          linear-gradient(160deg, var(--bg1) 0%, #083344 50%, var(--bg2) 100%);
+        overflow: hidden;
+      }
+
+      /* central content (optional) */
+      .content {
+        position: relative;
+        z-index: 30;
+        color: white;
+        text-align: center;
+        padding-top: 5vh;
+        pointer-events: none; /* so clicks pass to page if needed */
+      }
+      .content h1 {
+        margin: 0;
+        font-size: clamp(20px, 4vw, 36px);
+        letter-spacing: 0.6px;
+        text-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+      }
+      .content p {
+        opacity: 0.85;
+        margin-top: 8px;
+        font-size: 14px;
+      }
+
+      /* balloon wrapper */
+      .sky {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .balloon {
+        position: absolute;
+        bottom: -200px; /* start below view */
+        width: 90px;
+        height: 120px;
+        border-radius: 60% 60% 55% 55% / 60% 60% 45% 45%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        transform-origin: 50% 90%;
+        box-shadow: 0 12px 30px var(--balloon-shadow);
+      }
+
+      .balloon::after {
+        /* highlight */
+        content: "";
+        position: absolute;
+        left: 18%;
+        top: 12%;
+        width: 22%;
+        height: 24%;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.7),
+          rgba(255, 255, 255, 0.15)
+        );
+        border-radius: 50%;
+        filter: blur(1px);
+        opacity: 0.95;
+        transform: rotate(-20deg);
+      }
+
+      .string {
+        width: 2px;
+        height: 90px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.85),
+          rgba(0, 0, 0, 0.15)
+        );
+        border-radius: 2px;
+        position: absolute;
+        bottom: -90px;
+        left: 50%;
+        transform: translateX(-50%);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+      }
+
+      /* different colors for balloons */
+      .c1 {
+        background: linear-gradient(180deg, #ff7bac 0%, #ff3d6b 100%);
+      }
+      .c2 {
+        background: linear-gradient(180deg, #ffd57a 0%, #ffae00 100%);
+      }
+      .c3 {
+        background: linear-gradient(180deg, #7ee7ff 0%, #2bb6ff 100%);
+      }
+      .c4 {
+        background: linear-gradient(180deg, #b3ff9f 0%, #63d64f 100%);
+      }
+      .c5 {
+        background: linear-gradient(180deg, #cdb4ff 0%, #8b5cf6 100%);
+      }
+
+      /* animation: float up with a slight sway/rotate */
+      @keyframes floatUp {
+        0% {
+          transform: translateY(0) rotate(-6deg);
+          opacity: 0;
+        }
+        5% {
+          opacity: 1;
+        }
+        50% {
+          transform: translateY(-55vh) rotate(6deg);
+        }
+        100% {
+          transform: translateY(-120vh) rotate(-6deg);
+          opacity: 0.9;
+        }
+      }
+
+      /* small horizontal bobbing */
+      @keyframes sway {
+        0% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(30px);
+        }
+        100% {
+          transform: translateX(0);
+        }
+      }
+
+      /* each balloon will get inline duration & delay via JS for randomness */
+
+      /* make balloons responsive (smaller on small screens) */
+      @media (max-width: 480px) {
+        .balloon {
+          width: 64px;
+          height: 88px;
+          bottom: -160px;
+        }
+        .string {
+          height: 70px;
+          bottom: -70px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sky" id="sky"></div>
+
+    <div class="content" aria-hidden="true">
+      <h1>শুভ জন্মদিন! 🎈</h1>
+      <p>Md Alamin Sheikh</p>
+    </div>
+
+    <script>
+      /* Configuration */
+      const BALLOON_COUNT = 16; // চাইলে কমান/বাড়ান
+      const COLORS = ["c1", "c2", "c3", "c4", "c5"];
+      const sky = document.getElementById("sky");
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      for (let i = 0; i < BALLOON_COUNT; i++) {
+        const b = document.createElement("div");
+        b.className = "balloon " + COLORS[i % COLORS.length];
+
+        // random size
+        const scale = rand(0.65, 1.15);
+        b.style.width = 90 * scale + "px";
+        b.style.height = 120 * scale + "px";
+
+        // random horizontal starting position (0% ~ 100%)
+        const leftPct = rand(-10, 110);
+        b.style.left = leftPct + "%";
+
+        // random animation duration (slow ones take longer)
+        const duration = rand(10, 28); // seconds
+        const delay = rand(-8, 6); // negative delays to stagger appearance
+
+        // floating animation
+        b.style.animation = `floatUp ${duration}s linear ${delay}s forwards`;
+
+        // add slight sway (separate tiny translateX) using nested element
+        // create inner wrapper to apply sway without affecting upward transform
+        const inner = document.createElement("div");
+        inner.style.width = "100%";
+        inner.style.height = "100%";
+        inner.style.position = "relative";
+        inner.style.display = "flex";
+        inner.style.alignItems = "flex-end";
+        inner.style.justifyContent = "center";
+        inner.style.transformOrigin = "50% 90%";
+        inner.style.animation = `sway ${rand(3, 7)}s ease-in-out ${rand(
+          0,
+          3
+        )}s infinite`;
+
+        // slight rotate/tilt
+        inner.style.transform = `rotate(${rand(-5, 5)}deg)`;
+
+        // add string
+        const string = document.createElement("div");
+        string.className = "string";
+
+        inner.appendChild(string);
+        b.appendChild(inner);
+        sky.appendChild(b);
+
+        // horizontal drift as a subtle CSS transition using left changes over time
+        // We'll animate left with a small oscillation using CSS transition + interval
+        const driftAmplitude = rand(6, 18); // percent
+        const driftPeriod = rand(4, 10) * 1000; // ms
+        let startLeft = leftPct;
+        setInterval(() => {
+          const offset =
+            Math.sin((Date.now() / driftPeriod) * Math.PI * 2) * driftAmplitude;
+          b.style.left = startLeft + offset + "%";
+        }, 180);
+      }
+
+      // optional: click to add more balloons
+      // document.body.addEventListener('click', () => addBalloon());
+      // function addBalloon(){ /* similar to above loop body */ }
+    </script>
+    <script type="module" src="custom.js"></script>
+    <script type="module" src="discount.js"></script>
+    <script type="module" src="string.js"></script>
+  </body>
+</html>
